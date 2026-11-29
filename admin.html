@@ -134,6 +134,8 @@ body.d-open .scrim{opacity:1;pointer-events:auto}body.d-open .drawer{transform:n
 .sw input:checked+.tg{background:var(--green)}.sw input:checked+.tg::after{transform:translateX(22px)}
 .sw input:focus-visible+.tg{outline:3px solid var(--gold);outline-offset:2px}
 .lowtag{color:var(--amber);font-weight:700;font-size:12px}
+.prow .inf{display:none;align-items:center;justify-content:center;min-height:44px;border-radius:999px;background:#E3F1E8;color:var(--green);font-weight:700}
+.prow.unlim .num{display:none}.prow.unlim .inf{display:flex}
 
 /* hero picker */
 .heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
@@ -452,7 +454,7 @@ function refresh(){ const keep = document.body.classList.contains('d-open'); ren
 function renderProd(){
   $('#ttl').textContent = 'Proizvodi'; $('#topAct').innerHTML = '';
   const P = $('#p-prod');
-  const off = PRODUCTS.filter(p => !IlexDB.stock(p.id).available).length, low = PRODUCTS.filter(p => { const s = IlexDB.stock(p.id); return s.available && s.qty <= 5; }).length;
+  const off = PRODUCTS.filter(p => !IlexDB.stock(p.id).available).length, low = PRODUCTS.filter(p => { const s = IlexDB.stock(p.id); return s.available && !s.unlimited && s.qty <= 5; }).length;
   P.innerHTML = `<p style="margin:0 0 14px;color:var(--muted)">Promene se odmah vide na sajtu. ${off} nedostupno · ${low} pri kraju zaliha.</p><div class="plist" id="plist"></div>`;
   const L = $('#plist');
   PRODUCTS.forEach((p, i) => {
@@ -460,16 +462,18 @@ function renderProd(){
     const r = document.createElement('div'); r.className = 'prow' + (s.available ? '' : ' off'); r.style.animationDelay = i * 30 + 'ms';
     r.innerHTML = `<img src="img/${p.img}.jpg" alt=""><div class="pn"><b>${esc(p.name.sr)}</b><small>${CAT[p.cat]} · po ${UNIT[p.unit]}</small> <span class="lowtag"></span></div>
       <div class="c-price"><label class="l" for="pr-${p.id}">Cena (kr)</label><div class="price-in"><input id="pr-${p.id}" type="number" inputmode="decimal" min="0" step="10" value="${s.price}"><span style="color:var(--muted);font-size:13px">kr</span></div></div>
-      <div class="c-stock"><label class="l" for="st-${p.id}">Na stanju (${u})</label><div class="num"><button type="button" aria-label="Manje">−</button><input id="st-${p.id}" type="number" inputmode="decimal" min="0" step="${step}" value="${s.qty}"><button type="button" aria-label="Više">+</button></div></div>
+      <div class="c-stock"><label class="l" for="st-${p.id}">Na stanju (${u})</label><div class="num"><button type="button" aria-label="Manje">−</button><input id="st-${p.id}" type="number" inputmode="decimal" min="0" step="${step}" value="${s.qty}"><button type="button" aria-label="Više">+</button></div><span class="inf">∞ Neograničeno</span><label class="ck" style="min-height:36px;font-size:13px"><input type="checkbox" class="unl" ${s.unlimited ? 'checked' : ''}> Neograničeno</label></div>
       <div class="c-av"><label class="sw"><input type="checkbox" ${s.available ? 'checked' : ''}><span class="tg"></span><span class="swl">${s.available ? 'Dostupno' : 'Nedostupno'}</span></label></div>`;
     const lowtag = r.querySelector('.lowtag'), qIn = r.querySelector('#st-' + p.id), pIn = r.querySelector('#pr-' + p.id), sw = r.querySelector('.sw input');
-    const markLow = () => { const st = IlexDB.stock(p.id); lowtag.textContent = st.available && st.qty <= 0 ? '· rasprodato' : st.available && st.qty <= 5 ? '· pri kraju' : ''; };
+    const markLow = () => { const st = IlexDB.stock(p.id); lowtag.textContent = st.unlimited ? '' : st.available && st.qty <= 0 ? '· rasprodato' : st.available && st.qty <= 5 ? '· pri kraju' : ''; r.classList.toggle('unlim', !!st.unlimited); };
     markLow();
     let tmr; const saveQty = v => { v = Math.max(0, Math.round(v * 10) / 10); qIn.value = v; IlexDB.setStock(p.id, {qty: v}); markLow(); clearTimeout(tmr); tmr = setTimeout(() => toast(p.name.sr + ': ' + fmtNum(v) + ' ' + u + ' na stanju'), 400); };
     const [minus, plus] = r.querySelectorAll('.num button');
     minus.onclick = () => saveQty(+qIn.value - step); plus.onclick = () => saveQty(+qIn.value + step);
     qIn.onchange = () => saveQty(+qIn.value || 0);
     pIn.onchange = () => { const v = Math.max(0, Math.round(+pIn.value || 0)); pIn.value = v; IlexDB.setStock(p.id, {price: v}); toast(p.name.sr + ': nova cena ' + kr(v)); };
+    const unl = r.querySelector('.unl');
+    unl.onchange = () => { IlexDB.setStock(p.id, {unlimited: unl.checked}); markLow(); toast(p.name.sr + (unl.checked ? ': neograničeno na stanju' : ': prati se količina')); };
     sw.onchange = () => { IlexDB.setStock(p.id, {available: sw.checked}); r.classList.toggle('off', !sw.checked); r.querySelector('.swl').textContent = sw.checked ? 'Dostupno' : 'Nedostupno'; markLow(); toast(p.name.sr + (sw.checked ? ' je ponovo dostupan' : ' je sklonjen iz prodaje')); };
     L.appendChild(r);
   });

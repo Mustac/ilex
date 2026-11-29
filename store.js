@@ -165,7 +165,7 @@ const IlexDB = (() => {
     /* orders */
     placeOrder(data){
       const db = load(), o = makeOrder(db, data);
-      o.lines.forEach(l => { const s = db.stock[l.id]; if (s) s.qty = Math.max(0, Math.round((s.qty - l.qty) * 10) / 10); });
+      o.lines.forEach(l => { const s = db.stock[l.id]; if (s && !s.unlimited) s.qty = Math.max(0, Math.round((s.qty - l.qty) * 10) / 10); });
       save(); return o;
     },
     orders(){ return load().orders.slice().sort((a, b) => b.ts - a.ts); },

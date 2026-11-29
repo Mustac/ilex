@@ -687,9 +687,9 @@ function fillCtl(p, ctl){
   if (cart[key]) ctl.appendChild(qtyControl(p, key));
   else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-red'; b.textContent = isAvail(p) ? t().add : t().soldOut; b.disabled = !isAvail(p); b.onclick = () => change(key, Math.min(p.unit === 'kg' ? 1 : 1, stockLeft(p, key))); ctl.appendChild(b); }
 }
-function isAvail(p){ const st = IlexDB.stock(p.id); return st && st.available && st.qty > 0; }
+function isAvail(p){ const st = IlexDB.stock(p.id); return st && st.available && (st.unlimited || st.qty > 0); }
 function inCartFor(p, except){ return Object.keys(cart).filter(k => k.split('|')[0] === p.id && k !== except).reduce((a, k) => a + cart[k], 0); }
-function stockLeft(p, key){ const st = IlexDB.stock(p.id); return st ? Math.max(0, st.qty - inCartFor(p, key)) : 0; }
+function stockLeft(p, key){ const st = IlexDB.stock(p.id); if (st && st.unlimited) return 999; return st ? Math.max(0, st.qty - inCartFor(p, key)) : 0; }
 
 function renderMenu(animate){
   const g = $('#grid'); g.innerHTML = '';
@@ -711,7 +711,7 @@ function renderMenu(animate){
     c.querySelector('.price').textContent = priceText(p);
     const st = IlexDB.stock(p.id);
     if (!isAvail(p)) { c.classList.add('soldout'); const sg = document.createElement('span'); sg.className = 'soldtag'; sg.textContent = t().soldOut; c.querySelector('.ph').appendChild(sg); }
-    else { const sl = document.createElement('p'); sl.className = 'stockline' + (st.qty <= 5 ? ' low' : ''); sl.textContent = (st.qty <= 5 ? t().lowStock : t().inStock) + ': ' + (p.unit === 'kg' ? fmtNum(st.qty) + ' kg' : st.qty + ' ' + t().unitsShort[p.unit]); c.querySelector('.desc').after(sl); }
+    else { const sl = document.createElement('p'); const low = !st.unlimited && st.qty <= 5; sl.className = 'stockline' + (low ? ' low' : ''); sl.textContent = st.unlimited ? t().inStock : (low ? t().lowStock : t().inStock) + ': ' + (p.unit === 'kg' ? fmtNum(st.qty) + ' kg' : st.qty + ' ' + t().unitsShort[p.unit]); c.querySelector('.desc').after(sl); }
     const vars = c.querySelector('.vars'), ctl = c.querySelector('.ctl');
     if (p.variants) {
       vars.setAttribute('aria-label', t().variant);
