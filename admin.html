@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ilex – Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4EFE8;--paper:#fff;--sand:#EDE3D6;--ink:#2A2420;--muted:#6B5E55;--dark:#1E1A17;--cream:#F6F0E8;--cream2:#D9C9B6;--red:#A3201A;--red2:#7A1712;--gold:#E0B872;--green:#2E7D4F;--amber:#B4540E;--blue:#1D4560;
+  --ease:cubic-bezier(.22,.61,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Zilla Slab',Georgia,serif;margin:0;line-height:1.15}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;cursor:pointer;font-weight:600;text-decoration:none;transition:transform .3s var(--spring),background-color .25s,box-shadow .3s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{background:var(--red2)}
+.btn-green{background:var(--green);color:#fff}
+.btn-line{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #CFC2B3}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.btn svg{width:18px;height:18px}
+
+/* layout */
+.app{display:flex;min-height:100vh}
+.side{width:240px;flex:none;background:var(--dark);color:var(--cream);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side .logo{font-family:'Zilla Slab',serif;font-weight:700;font-size:28px;letter-spacing:3px;padding:4px 12px 2px}
+.side .sub{font-size:12px;color:var(--cream2);padding:0 12px 18px;letter-spacing:1px}
+.nav{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;border:0;background:none;color:var(--cream2);font-weight:600;cursor:pointer;text-align:left;transition:background-color .25s,color .25s;width:100%;position:relative}
+.nav svg{width:20px;height:20px;flex:none}
+.nav:hover{background:rgba(246,240,232,.08);color:var(--cream)}
+.nav[aria-current="page"]{background:var(--cream);color:var(--dark)}
+.nav .badge{margin-left:auto;background:var(--red);color:#fff;font-size:12px;border-radius:999px;padding:1px 8px}
+.nav[aria-current="page"] .badge{background:var(--red)}
+.side .spacer{flex:1}
+.side a.nav{text-decoration:none}
+main{flex:1;min-width:0;padding:26px 28px 100px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.top h1{font-size:34px}
+.top .who{font-size:14px;color:var(--muted)}
+.demo{background:#FFF4DB;color:#5A4210;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:18px}
+.page{display:none;animation:fadeUp .5s var(--ease) both}
+.page.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:0;min-height:40px;padding:0 16px;border-radius:999px;background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer;box-shadow:inset 0 0 0 1.5px #E1D6C8;transition:background-color .25s,color .25s}
+.chip[aria-pressed="true"]{background:var(--dark);color:var(--cream);box-shadow:none}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}
+.kpi{background:var(--paper);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(30,26,23,.06);animation:fadeUp .5s var(--ease) both}
+.kpi span{font-size:13px;color:var(--muted);font-weight:600}
+.kpi b{display:block;font-family:'Zilla Slab',serif;font-size:30px;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi small{font-size:12px;font-weight:600}
+.up{color:var(--green)}.down{color:var(--red)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.panel{background:var(--paper);border-radius:16px;padding:18px 18px 14px;box-shadow:0 1px 2px rgba(30,26,23,.06);min-width:0}
+.panel h3{font-size:20px;margin-bottom:12px}
+.panel .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.panel .ph span{font-size:13px;color:var(--muted)}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .area{fill:url(#g1);opacity:0;animation:fadeIn 1s .3s forwards}
+.chart .line{fill:none;stroke:var(--red);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:3000;stroke-dashoffset:3000;animation:draw 1.6s var(--ease) forwards}
+.chart .grid line{stroke:#EFE6DA}.chart text{font-size:11px;fill:#7A6A5E;font-family:Inter,sans-serif}
+.chart .vbar{fill:var(--red);transform-origin:bottom;transform-box:fill-box;animation:growY .8s var(--ease) both}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fadeIn{to{opacity:1}}@keyframes growY{from{transform:scaleY(0)}}
+.hbars{display:flex;flex-direction:column;gap:10px}
+.hb{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.hb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .tr{height:12px;background:var(--sand);border-radius:6px;overflow:hidden}
+.hb .tr i{display:block;height:100%;background:var(--red);border-radius:6px;width:0;transition:width 1s var(--ease)}
+.hb .v{font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 10px;background:var(--sand)}
+.split i{display:block;height:100%;width:0;transition:width 1s var(--ease)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend b{color:var(--ink)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+
+/* orders */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.search{min-height:44px;border:1.5px solid #DCD0C2;border-radius:999px;padding:0 18px;background:#fff;min-width:0;flex:1 1 220px;max-width:340px}
+.olist{display:flex;flex-direction:column;gap:8px}
+.orow{display:grid;grid-template-columns:110px minmax(0,1.4fr) minmax(0,1fr) 110px 130px 24px;gap:12px;align-items:center;background:var(--paper);border-radius:14px;padding:14px 16px;border:0;width:100%;text-align:left;cursor:pointer;color:var(--ink);transition:transform .3s var(--ease),box-shadow .3s;animation:fadeUp .45s var(--ease) both}
+.orow:hover{transform:translateY(-2px);box-shadow:0 10px 24px -16px rgba(30,26,23,.5)}
+.orow .ref{font-weight:700}.orow .muted{color:var(--muted);font-size:13px}
+.orow .amt{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.orow svg{width:18px;height:18px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-new{background:#FDEBD8;color:var(--amber)}.s-paid{background:#E6F0F7;color:var(--blue)}.s-shipped{background:#E3F1E8;color:var(--green)}
+.empty{padding:40px;text-align:center;color:var(--muted);background:var(--paper);border-radius:14px}
+
+/* detail drawer */
+.scrim{position:fixed;inset:0;background:rgba(20,16,14,.5);opacity:0;pointer-events:none;transition:opacity .4s;z-index:80}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--bg);z-index:90;transform:translateX(105%);transition:transform .5s var(--ease);display:flex;flex-direction:column;box-shadow:-20px 0 60px -20px rgba(0,0,0,.5)}
+body.d-open .scrim{opacity:1;pointer-events:auto}body.d-open .drawer{transform:none}body.d-open{overflow:hidden}
+.drawer .dh{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--sand)}
+.drawer .db{overflow:auto;padding:18px 20px 30px;flex:1}
+.x{width:44px;height:44px;border-radius:999px;border:0;background:var(--sand);cursor:pointer;font-size:16px;transition:transform .35s var(--spring)}
+.x:hover{transform:rotate(90deg)}
+.box{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px}
+.box h4{margin:0 0 8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.lines{width:100%;border-collapse:collapse;font-size:14px}
+.lines td{padding:6px 0;border-bottom:1px solid #F1E9DE}.lines td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.lines tr.t td{border:0;font-weight:700;font-size:16px;padding-top:10px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;font-weight:600}
+.field input,.field select{min-height:44px;border:1.5px solid #CFC2B3;border-radius:10px;padding:0 12px;background:#fff}
+.field input:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 4px rgba(163,32,26,.12)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+
+/* products */
+.plist{display:flex;flex-direction:column;gap:10px}
+.prow{display:grid;grid-template-columns:64px minmax(0,1.5fr) 130px 170px 120px;gap:14px;align-items:center;background:var(--paper);border-radius:14px;padding:12px 16px;animation:fadeUp .45s var(--ease) both;transition:opacity .3s}
+.prow img{width:64px;height:64px;border-radius:10px;object-fit:cover}
+.prow.off img{filter:grayscale(1)}.prow.off .pn{opacity:.6}
+.prow .pn b{display:block}.prow .pn small{color:var(--muted)}
+.prow label.l{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
+.num{display:flex;align-items:center;background:var(--sand);border-radius:999px;padding:3px}
+.num button{width:38px;height:38px;border-radius:999px;border:0;background:#fff;font-size:18px;font-weight:700;cursor:pointer;flex:none}
+.num input{width:100%;min-width:0;border:0;background:none;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;min-height:38px}
+.price-in{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #DCD0C2;border-radius:10px;padding:0 10px;min-height:44px}
+.price-in input{width:100%;min-width:0;border:0;font-weight:700;min-height:40px}
+.price-in input:focus{outline:none}
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;font-weight:600}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw .tg{width:52px;height:30px;border-radius:999px;background:#CFC2B3;position:relative;transition:background-color .3s;flex:none}
+.sw .tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .35s var(--spring)}
+.sw input:checked+.tg{background:var(--green)}.sw input:checked+.tg::after{transform:translateX(22px)}
+.sw input:focus-visible+.tg{outline:3px solid var(--gold);outline-offset:2px}
+.lowtag{color:var(--amber);font-weight:700;font-size:12px}
+
+/* hero picker */
+.heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.hpick{position:relative;border:0;padding:0;border-radius:14px;overflow:hidden;cursor:pointer;aspect-ratio:4/3;background:var(--sand);box-shadow:0 0 0 0 var(--red);transition:box-shadow .3s,transform .3s var(--spring)}
+.hpick img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
+.hpick:hover img{transform:scale(1.06)}
+.hpick[aria-pressed="true"]{box-shadow:0 0 0 4px var(--red)}
+.hpick .ok{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;transform:scale(0);transition:transform .4s var(--spring)}
+.hpick[aria-pressed="true"] .ok{transform:scale(1)}
+.hpick .ok svg{width:16px;height:16px}
+.preview{position:relative;border-radius:16px;overflow:hidden;height:220px;margin-bottom:16px;background:var(--dark) center/cover;transition:background-image .4s}
+.preview::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,16,14,.9),rgba(20,16,14,.2))}
+.preview div{position:absolute;left:22px;bottom:20px;z-index:1;color:var(--cream);max-width:360px}
+.preview b{font-family:'Zilla Slab',serif;font-size:26px;line-height:1.1;display:block}
+
+/* login */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--dark)}
+.login form{background:var(--bg);border-radius:20px;padding:30px;width:min(400px,100%);animation:fadeUp .6s var(--ease) both}
+.login .logo{font-family:'Zilla Slab',serif;font-weight:700;font-size:36px;letter-spacing:4px;text-align:center}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:20px;margin:0 0 8px}
+
+.toast{position:fixed;left:50%;top:18px;z-index:200;background:var(--dark);color:var(--cream);padding:12px 20px;border-radius:999px;font-weight:600;transform:translate(-50%,-30px);opacity:0;transition:opacity .3s,transform .45s var(--spring);pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* mobile */
+.mtab{display:none}
+@media (max-width:900px){
+  .side{display:none}
+  main{padding:18px 14px 110px}
+  .top h1{font-size:28px}
+  .mtab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--dark);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .mtab .nav{flex-direction:column;gap:2px;font-size:11px;min-height:56px;justify-content:center;padding:0;border-radius:12px}
+  .mtab .nav .badge{position:absolute;top:4px;right:calc(50% - 22px);margin:0;font-size:10px;padding:0 6px}
+  .orow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .orow .c-date,.orow svg{display:none}
+  .orow .c-cust{grid-column:1/2}.orow .amt{grid-row:1;grid-column:2}.orow .c-st{grid-column:2;justify-self:end}
+  .prow{grid-template-columns:56px minmax(0,1fr) auto;gap:10px 12px}
+  .prow img{width:56px;height:56px}
+  .prow .c-price,.prow .c-stock{grid-column:span 1}
+  .prow .c-price{grid-column:1/3}.prow .c-stock{grid-column:1/3}.prow .c-av{grid-row:1;grid-column:3}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .hb{grid-template-columns:minmax(0,110px) minmax(0,1fr) auto}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>window.ILEX_CTX = 'admin';</script>
+<script src="store.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kr = n => Math.round(n).toLocaleString('nb-NO') + ' kr';
+const fmtNum = n => String(n).replace('.', ',');
+const day = 864e5;
+const fmtD = ts => new Date(ts).toLocaleDateString('sr-Latn', {day: 'numeric', month: 'short'});
+const fmtDT = ts => new Date(ts).toLocaleString('sr-Latn', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const ST = {new: 'Nova – čeka uplatu', paid: 'Plaćeno – za slanje', shipped: 'Poslato'};
+const ST_SHORT = {new: 'Nova', paid: 'Plaćeno', shipped: 'Poslato'};
+const CAT = {suho: 'Suhomesnato', kob: 'Kobasice i kulen', grill: 'Roštilj', ost: 'Ostalo'};
+const UNIT = {kg: 'kg', pak10: 'pak. (10 kom)', pak2: 'pak. (2 kg)'};
+const I = {
+  dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+  orders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+  prod: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>',
+  set: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 8"/></svg>',
+  site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>'
+};
+let page = 'dash', period = 30, oFilter = 'open', oSearch = '';
+let tt; const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('show'), 2200); };
+
+/* ---------- login gate ---------- */
+function render(){
+  const u = IlexDB.me();
+  if (!u || u.role !== 'admin') return renderLogin();
+  const open = IlexDB.orders().filter(o => o.status !== 'shipped').length;
+  const navs = [['dash', 'Pregled', I.dash], ['orders', 'Narudžbe', I.orders, open], ['prod', 'Proizvodi', I.prod], ['set', 'Izgled sajta', I.set]];
+  const navHtml = navs.map(([id, l, ic, b]) => `<button type="button" class="nav" data-p="${id}" ${page === id ? 'aria-current="page"' : ''}>${ic}<span>${l}</span>${b ? `<span class="badge">${b}</span>` : ''}</button>`).join('');
+  $('#root').innerHTML = `<div class="app">
+    <aside class="side"><div class="logo">ILEX</div><div class="sub">ADMIN PANEL</div>${navHtml}<div class="spacer"></div>
+      <a class="nav" href="index.html">${I.site}<span>Otvori sajt</span></a><button type="button" class="nav" id="logout">${I.out}<span>Odjava</span></button></aside>
+    <main><div class="top"><div><h1 id="ttl"></h1><div class="who">Prijavljen: ${esc(u.name)}</div></div><div id="topAct"></div></div>
+      <div class="demo"><b>DEMO</b> – podaci su izmišljeni i čuvaju se samo u ovom pregledaču. Otvori sajt u drugoj kartici kao „Demo kupac“ i označi narudžbu kao poslatu – kupac odmah dobija obaveštenje.</div>
+      <section class="page" id="p-dash"></section><section class="page" id="p-orders"></section><section class="page" id="p-prod"></section><section class="page" id="p-set"></section></main></div>
+    <nav class="mtab" aria-label="Meni">${navHtml}</nav>
+    <div class="scrim" id="scrim"></div>
+    <aside class="drawer" id="drawer" aria-hidden="true"><div class="dh"><h2 id="dTitle" style="font-size:24px"></h2><button type="button" class="x" id="dClose" aria-label="Zatvori">✕</button></div><div class="db" id="dBody"></div></aside>`;
+  document.querySelectorAll('.nav[data-p]').forEach(b => b.onclick = () => { page = b.dataset.p; render(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+  $('#logout').onclick = () => { IlexDB.logout(); render(); };
+  $('#dClose').onclick = closeD; $('#scrim').onclick = closeD;
+  document.getElementById('p-' + page).classList.add('on');
+  ({dash: renderDash, orders: renderOrders, prod: renderProd, set: renderSet})[page]();
+}
+function renderLogin(){
+  $('#root').innerHTML = `<div class="login"><form id="lf" novalidate><div class="logo">ILEX</div><p style="text-align:center;color:var(--muted);margin:0 0 20px">Admin panel</p>
+    <button type="button" class="btn btn-line" id="demoA" style="width:100%;margin-bottom:18px;min-height:56px;border-style:dashed">Demo admin · admin@ilex.no / admin123</button>
+    <div class="field"><label for="le">E-pošta</label><input id="le" type="email" autocomplete="username"></div>
+    <div class="field"><label for="lp">Lozinka</label><input id="lp" type="password" autocomplete="current-password"></div>
+    <p class="err" id="lerr" role="alert"></p><button class="btn btn-red" style="width:100%">Prijava</button>
+    <p style="text-align:center;margin:18px 0 0"><a href="index.html" style="color:var(--muted)">← Nazad na sajt</a></p></form></div>`;
+  $('#demoA').onclick = () => { IlexDB.loginAs('admin'); render(); };
+  $('#lf').onsubmit = e => { e.preventDefault(); const u = IlexDB.login($('#le').value, $('#lp').value); if (u && u.role === 'admin') render(); else { if (u) IlexDB.logout(); $('#lerr').textContent = 'Pogrešni podaci ili nalog nije admin.'; } };
+}
+
+/* ---------- dashboard ---------- */
+function inPeriod(o, p, offset){ const now = Date.now(), from = now - p * day * (1 + (offset || 0)), to = now - p * day * (offset || 0); return o.ts > from && o.ts <= to; }
+function renderDash(){
+  $('#ttl').textContent = 'Pregled';
+  $('#topAct').innerHTML = `<div class="chips" role="group" aria-label="Period">${[[7, '7 dana'], [30, '30 dana'], [90, '90 dana']].map(([v, l]) => `<button type="button" class="chip" data-per="${v}" aria-pressed="${period === v}">${l}</button>`).join('')}</div>`;
+  document.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { period = +b.dataset.per; renderDash(); });
+  const all = IlexDB.orders(), cur = all.filter(o => inPeriod(o, period)), prev = all.filter(o => inPeriod(o, period, 1));
+  const sum = a => a.reduce((s, o) => s + o.total, 0), rev = sum(cur), revP = sum(prev);
+  const goods = cur.reduce((s, o) => s + o.sub, 0), kg = cur.reduce((s, o) => s + o.kg, 0);
+  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : 0;
+  const custs = new Set(cur.map(o => o.customer.phone)); const toShip = all.filter(o => o.status === 'paid').length, unpaid = all.filter(o => o.status === 'new');
+  const delta = (a, b) => { const p = pct(a, b); return `<small class="${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)} % vs. pre</small>`; };
+  const P = $('#p-dash');
+  P.innerHTML = `<div class="kpis">
+    <div class="kpi"><span>Prihod</span><b data-count="${rev}" data-kr>0</b>${delta(rev, revP)}</div>
+    <div class="kpi" style="animation-delay:.05s"><span>Narudžbe</span><b data-count="${cur.length}">0</b>${delta(cur.length, prev.length)}</div>
+    <div class="kpi" style="animation-delay:.1s"><span>Prosečna narudžba</span><b data-count="${cur.length ? rev / cur.length : 0}" data-kr>0</b><small style="color:var(--muted)">${custs.size} kupaca</small></div>
+    <div class="kpi" style="animation-delay:.15s"><span>Prodato</span><b data-count="${kg}" data-suf=" kg">0</b><small style="color:var(--muted)">roba ${kr(goods)} · pošta ${kr(rev - goods)}</small></div>
+    <div class="kpi" style="animation-delay:.2s"><span>Za slanje</span><b data-count="${toShip}">0</b><small class="${toShip ? 'down' : 'up'}">${toShip ? 'čeka pakovanje' : 'sve poslato'}</small></div>
+    <div class="kpi" style="animation-delay:.25s"><span>Neplaćene fakture</span><b data-count="${sum(unpaid)}" data-kr>0</b><small style="color:var(--muted)">${unpaid.length} faktura</small></div>
+  </div>
+  <div class="panel" style="margin-bottom:14px"><div class="ph"><h3>Prihod po danima</h3><span>poslednjih ${period} dana</span></div><div class="chart" id="cRev"></div></div>
+  <div class="grid2">
+    <div class="panel"><div class="ph"><h3>Najprodavaniji proizvodi</h3><span>po prihodu</span></div><div class="hbars" id="cTop"></div></div>
+    <div class="panel"><div class="ph"><h3>Po kategoriji</h3></div><div class="hbars" id="cCat"></div>
+      <h3 style="margin-top:22px;font-size:17px">Plaćanje</h3><div class="split" id="sPay"></div><div class="legend" id="lPay"></div>
+      <h3 style="margin-top:16px;font-size:17px">Isporuka</h3><div class="split" id="sDel"></div><div class="legend" id="lDel"></div></div>
+    <div class="panel"><div class="ph"><h3>Narudžbe po danu u nedelji</h3></div><div class="chart" id="cWd"></div></div>
+    <div class="panel"><div class="ph"><h3>Najbolji kupci</h3><span>ukupno</span></div><div class="hbars" id="cCust"></div></div>
+    <div class="panel"><div class="ph"><h3>Gradovi</h3><span>pošiljke</span></div><div class="hbars" id="cCity"></div></div>
+    <div class="panel"><div class="ph"><h3>Poslednje narudžbe</h3><button type="button" class="btn btn-line" id="seeAll" style="min-height:36px;padding:0 12px;font-size:13px">Sve</button></div><div class="olist" id="recent"></div></div>
+  </div>`;
+  countUp(P);
+  // revenue per day
+  const days = []; for (let i = period - 1; i >= 0; i--) { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const st = d0.getTime() - i * day; days.push({label: fmtD(st), v: cur.filter(o => o.ts >= st && o.ts < st + day).reduce((s, o) => s + o.total, 0)}); }
+  lineChart($('#cRev'), days);
+  // top products
+  const byP = {}; cur.forEach(o => o.lines.forEach(l => { byP[l.id] = byP[l.id] || {v: 0, q: 0}; byP[l.id].v += l.total; byP[l.id].q += l.qty; }));
+  hbars($('#cTop'), Object.entries(byP).sort((a, b) => b[1].v - a[1].v).slice(0, 7).map(([id, x]) => ({n: PRODUCTS.find(p => p.id === id).name.sr, v: x.v, t: kr(x.v)})));
+  const byC = {}; cur.forEach(o => o.lines.forEach(l => byC[l.cat] = (byC[l.cat] || 0) + l.total));
+  hbars($('#cCat'), Object.entries(byC).sort((a, b) => b[1] - a[1]).map(([c, v]) => ({n: CAT[c], v, t: kr(v)})));
+  split($('#sPay'), $('#lPay'), [['Kartica', cur.filter(o => o.pay === 'card').length, '#A3201A'], ['Faktura', cur.filter(o => o.pay === 'invoice').length, '#E0B872']]);
+  split($('#sDel'), $('#lDel'), [['Pošta', cur.filter(o => o.deliv === 'post').length, '#1D4560'], ['Preuzimanje', cur.filter(o => o.deliv === 'pickup').length, '#8BB0C9']]);
+  const wd = ['Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub', 'Ned'].map((l, i) => ({label: l, v: cur.filter(o => (new Date(o.ts).getDay() + 6) % 7 === i).length}));
+  vbars($('#cWd'), wd);
+  const byCu = {}; all.forEach(o => { const k = o.customer.name; byCu[k] = (byCu[k] || 0) + o.total; });
+  hbars($('#cCust'), Object.entries(byCu).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => ({n, v, t: kr(v)})));
+  const byCity = {}; cur.filter(o => o.deliv === 'post').forEach(o => byCity[o.customer.city] = (byCity[o.customer.city] || 0) + 1);
+  hbars($('#cCity'), Object.entries(byCity).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => ({n, v, t: v + ' kom'})));
+  orderRows($('#recent'), all.slice(0, 5), true);
+  $('#seeAll').onclick = () => { page = 'orders'; oFilter = 'all'; render(); };
+}
+function countUp(root){
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const to = +el.dataset.count, isKr = el.hasAttribute('data-kr'), suf = el.dataset.suf || '', t0 = performance.now(), dur = 900;
+    const f = n => isKr ? kr(n) : (suf ? fmtNum(Math.round(n * 10) / 10) : Math.round(n)) + suf;
+    const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(to * e); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function lineChart(el, pts){
+  const W = 760, H = 220, pl = 46, pb = 26, pt = 10, max = Math.max(1, ...pts.map(p => p.v)) * 1.1;
+  const x = i => pl + i * (W - pl - 8) / Math.max(1, pts.length - 1), y = v => pt + (H - pt - pb) * (1 - v / max);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.v).toFixed(1)).join('');
+  const area = line + `L${x(pts.length - 1)},${H - pb}L${pl},${H - pb}Z`;
+  const ticks = [0, .5, 1].map(f => max / 1.1 * f);
+  const every = Math.ceil(pts.length / 7);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Prihod po danima"><defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#A3201A" stop-opacity=".25"/><stop offset="1" stop-color="#A3201A" stop-opacity="0"/></linearGradient></defs>
+    <g class="grid">${ticks.map(v => `<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${v >= 1000 ? Math.round(v / 1000) + 'k' : Math.round(v)}</text>`).join('')}</g>
+    <path class="area" d="${area}"/><path class="line" d="${line}"/>
+    ${pts.map((p, i) => i % every === 0 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(p.label)}</text>` : '').join('')}</svg>`;
+}
+function vbars(el, pts){
+  const W = 420, H = 180, pb = 24, max = Math.max(1, ...pts.map(p => p.v)), bw = (W - 20) / pts.length;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Narudžbe po danu">${pts.map((p, i) => { const h = (H - pb - 18) * p.v / max; return `<rect class="vbar" style="animation-delay:${i * 60}ms" x="${10 + i * bw + bw * .2}" y="${H - pb - h}" width="${bw * .6}" height="${h}" rx="5"/><text x="${10 + i * bw + bw / 2}" y="${H - pb - h - 5}" text-anchor="middle">${p.v}</text><text x="${10 + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${p.label}</text>`; }).join('')}</svg>`;
+}
+function hbars(el, items){
+  if (!items.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">Nema podataka za ovaj period.</p>'; return; }
+  const max = Math.max(...items.map(i => i.v));
+  el.innerHTML = items.map(i => `<div class="hb"><span class="nm" title="${esc(i.n)}">${esc(i.n)}</span><span class="tr"><i data-w="${(i.v / max * 100).toFixed(1)}"></i></span><span class="v">${esc(i.t)}</span></div>`).join('');
+  requestAnimationFrame(() => setTimeout(() => el.querySelectorAll('i[data-w]').forEach((b, k) => setTimeout(() => b.style.width = b.dataset.w + '%', k * 70)), 60));
+}
+function split(bar, leg, parts){
+  const tot = parts.reduce((s, p) => s + p[1], 0) || 1;
+  bar.innerHTML = parts.map(p => `<i style="background:${p[2]}" data-w="${p[1] / tot * 100}"></i>`).join('');
+  leg.innerHTML = parts.map(p => `<span style="--c:${p[2]}">${p[0]} <b>${Math.round(p[1] / tot * 100)} %</b> (${p[1]})</span>`).join('');
+  requestAnimationFrame(() => setTimeout(() => bar.querySelectorAll('i').forEach(b => b.style.width = b.dataset.w + '%'), 80));
+}
+
+/* ---------- orders ---------- */
+function orderRows(el, list, compact){
+  if (!list.length) { el.innerHTML = '<div class="empty">Nema narudžbi.</div>'; return; }
+  el.innerHTML = '';
+  list.forEach((o, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'orow'; b.style.animationDelay = Math.min(i, 12) * 35 + 'ms';
+    if (compact) b.style.gridTemplateColumns = 'minmax(0,1fr) auto';
+    b.innerHTML = compact ? `<span><span class="ref">${o.ref}</span> <span class="muted">· ${esc(o.customer.name)}</span><br><span class="pill s-${o.status}" style="margin-top:4px">${ST_SHORT[o.status]}</span></span><span class="amt">${kr(o.total)}</span>`
+      : `<span class="ref">${o.ref}</span><span class="c-cust">${esc(o.customer.name)}<br><span class="muted">${o.deliv === 'post' ? esc(o.customer.city) : 'Preuzimanje'} · ${o.pay === 'card' ? 'Kartica' : 'Faktura'}</span></span><span class="c-date muted">${fmtDT(o.ts)}</span><span class="amt">${kr(o.total)}</span><span class="c-st"><span class="pill s-${o.status}">${ST_SHORT[o.status]}</span></span>${I.chev}`;
+    b.onclick = () => openOrder(o.ref);
+    el.appendChild(b);
+  });
+}
+function renderOrders(){
+  $('#ttl').textContent = 'Narudžbe'; $('#topAct').innerHTML = '';
+  const all = IlexDB.orders();
+  const cnt = s => all.filter(o => s === 'all' ? true : s === 'open' ? o.status !== 'shipped' : o.status === s).length;
+  const P = $('#p-orders');
+  P.innerHTML = `<div class="toolbar"><div class="chips" role="group" aria-label="Status">${[['open', 'Otvorene'], ['new', 'Neplaćene'], ['paid', 'Za slanje'], ['shipped', 'Poslate'], ['all', 'Sve']].map(([v, l]) => `<button type="button" class="chip" data-f="${v}" aria-pressed="${oFilter === v}">${l} (${cnt(v)})</button>`).join('')}</div>
+    <input class="search" id="q" type="search" placeholder="Traži: ime, broj, grad…" aria-label="Traži narudžbe" value="${esc(oSearch)}"></div><div class="olist" id="olist"></div>`;
+  P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { oFilter = b.dataset.f; renderOrders(); });
+  const draw = () => {
+    const q = oSearch.toLowerCase();
+    const list = all.filter(o => oFilter === 'all' ? true : oFilter === 'open' ? o.status !== 'shipped' : o.status === oFilter)
+      .filter(o => !q || [o.ref, o.customer.name, o.customer.city, o.customer.phone, o.customer.email].join(' ').toLowerCase().includes(q));
+    orderRows($('#olist'), list.slice(0, 120));
+  };
+  $('#q').oninput = e => { oSearch = e.target.value; draw(); };
+  draw();
+}
+function openOrder(ref){
+  const o = IlexDB.order(ref); if (!o) return;
+  const c = o.customer;
+  $('#dTitle').textContent = o.ref;
+  $('#dBody').innerHTML = `<p style="margin:0 0 14px"><span class="pill s-${o.status}">${ST[o.status]}</span> <span style="color:var(--muted);font-size:13px">· ${fmtDT(o.ts)}</span></p>
+    <div class="box"><h4>Kupac</h4><b>${esc(c.name)}</b><br>${esc(c.phone)}${c.email ? '<br>' + esc(c.email) : ''}<br>${o.deliv === 'post' ? esc(c.address) + ', ' + esc(c.zip) + ' ' + esc(c.city) : '<b>Preuzimanje u Dalu</b>'}${c.note ? `<p style="margin:8px 0 0;background:#FFF4DB;padding:8px 10px;border-radius:8px">„${esc(c.note)}“</p>` : ''}
+      <div class="acts" style="margin-top:12px"><a class="btn btn-line" href="tel:${esc(c.phone.replace(/\s/g, ''))}">Pozovi</a><a class="btn btn-line" href="sms:${esc(c.phone.replace(/\s/g, ''))}">SMS</a></div></div>
+    <div class="box"><h4>Proizvodi</h4><table class="lines">${o.lines.map(l => `<tr><td>${esc(l.name.sr)}<br><small style="color:var(--muted)">${l.unit === 'kg' ? fmtNum(l.qty) + ' kg' : l.qty + ' × ' + UNIT[l.unit]} à ${kr(l.price)}</small></td><td>${kr(l.total)}</td></tr>`).join('')}
+      ${o.ship ? `<tr><td>Poštarina (${fmtNum(Math.round(o.kg * 10) / 10)} kg)</td><td>${kr(o.ship)}</td></tr>` : ''}<tr class="t"><td>Ukupno · ${o.pay === 'card' ? 'Kartica' : 'Faktura'}</td><td>${kr(o.total)}</td></tr></table></div>
+    <div class="box"><h4>Račun</h4><button type="button" class="btn btn-line" id="inv">${I.doc}Otvori račun</button></div>
+    <div class="box" id="actBox"></div>`;
+  $('#inv').onclick = () => IlexDB.showInvoice(o, {print: 'Štampaj'});
+  const A = $('#actBox');
+  if (o.status === 'shipped') A.innerHTML = `<h4>Status</h4><p style="margin:0">${I.truck.replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-3px;color:var(--green)"')} ${o.deliv === 'post' ? 'Poslato' : 'Spremno za preuzimanje'} ${fmtDT(o.shippedAt)}${o.tracking ? '<br><span style="color:var(--muted)">Broj za praćenje: ' + esc(o.tracking) + '</span>' : ''}</p>`;
+  else {
+    A.innerHTML = `<h4>Akcije</h4>${o.status === 'new' ? `<button type="button" class="btn btn-line" id="mPaid" style="margin-bottom:14px">${I.check}Označi kao plaćeno</button>` : ''}
+      ${o.deliv === 'post' ? `<div class="field"><label for="trk">Broj za praćenje (Posten) – nije obavezno</label><input id="trk" placeholder="npr. 70712345678901234"></div>` : ''}
+      <button type="button" class="btn btn-green" id="mShip" style="width:100%">${I.truck}${o.deliv === 'post' ? 'Označi kao poslato' : 'Označi kao spremno za preuzimanje'}</button>
+      <p style="font-size:13px;color:var(--muted);margin:8px 0 0">Kupac dobija obaveštenje u profilu i na telefonu.</p>`;
+    if ($('#mPaid')) $('#mPaid').onclick = () => { IlexDB.setStatus(o.ref, 'paid'); toast(o.ref + ' označena kao plaćena'); refresh(); openOrder(o.ref); };
+    $('#mShip').onclick = () => { IlexDB.setStatus(o.ref, 'shipped', $('#trk') ? $('#trk').value.trim() : ''); toast(o.ref + (o.deliv === 'post' ? ' poslata – kupac je obavešten' : ' spremna – kupac je obavešten')); refresh(); openOrder(o.ref); };
+  }
+  document.body.classList.add('d-open'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dClose').focus(), 250);
+}
+function closeD(){ document.body.classList.remove('d-open'); $('#drawer').setAttribute('aria-hidden', 'true'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeD(); });
+function refresh(){ const keep = document.body.classList.contains('d-open'); render(); if (keep) document.body.classList.add('d-open'); }
+
+/* ---------- products ---------- */
+function renderProd(){
+  $('#ttl').textContent = 'Proizvodi'; $('#topAct').innerHTML = '';
+  const P = $('#p-prod');
+  const off = PRODUCTS.filter(p => !IlexDB.stock(p.id).available).length, low = PRODUCTS.filter(p => { const s = IlexDB.stock(p.id); return s.available && s.qty <= 5; }).length;
+  P.innerHTML = `<p style="margin:0 0 14px;color:var(--muted)">Promene se odmah vide na sajtu. ${off} nedostupno · ${low} pri kraju zaliha.</p><div class="plist" id="plist"></div>`;
+  const L = $('#plist');
+  PRODUCTS.forEach((p, i) => {
+    const s = IlexDB.stock(p.id), step = p.unit === 'kg' ? 0.5 : 1, u = p.unit === 'kg' ? 'kg' : 'pak.';
+    const r = document.createElement('div'); r.className = 'prow' + (s.available ? '' : ' off'); r.style.animationDelay = i * 30 + 'ms';
+    r.innerHTML = `<img src="img/${p.img}.jpg" alt=""><div class="pn"><b>${esc(p.name.sr)}</b><small>${CAT[p.cat]} · po ${UNIT[p.unit]}</small> <span class="lowtag"></span></div>
+      <div class="c-price"><label class="l" for="pr-${p.id}">Cena (kr)</label><div class="price-in"><input id="pr-${p.id}" type="number" inputmode="decimal" min="0" step="10" value="${s.price}"><span style="color:var(--muted);font-size:13px">kr</span></div></div>
+      <div class="c-stock"><label class="l" for="st-${p.id}">Na stanju (${u})</label><div class="num"><button type="button" aria-label="Manje">−</button><input id="st-${p.id}" type="number" inputmode="decimal" min="0" step="${step}" value="${s.qty}"><button type="button" aria-label="Više">+</button></div></div>
+      <div class="c-av"><label class="sw"><input type="checkbox" ${s.available ? 'checked' : ''}><span class="tg"></span><span class="swl">${s.available ? 'Dostupno' : 'Nedostupno'}</span></label></div>`;
+    const lowtag = r.querySelector('.lowtag'), qIn = r.querySelector('#st-' + p.id), pIn = r.querySelector('#pr-' + p.id), sw = r.querySelector('.sw input');
+    const markLow = () => { const st = IlexDB.stock(p.id); lowtag.textContent = st.available && st.qty <= 0 ? '· rasprodato' : st.available && st.qty <= 5 ? '· pri kraju' : ''; };
+    markLow();
+    let tmr; const saveQty = v => { v = Math.max(0, Math.round(v * 10) / 10); qIn.value = v; IlexDB.setStock(p.id, {qty: v}); markLow(); clearTimeout(tmr); tmr = setTimeout(() => toast(p.name.sr + ': ' + fmtNum(v) + ' ' + u + ' na stanju'), 400); };
+    const [minus, plus] = r.querySelectorAll('.num button');
+    minus.onclick = () => saveQty(+qIn.value - step); plus.onclick = () => saveQty(+qIn.value + step);
+    qIn.onchange = () => saveQty(+qIn.value || 0);
+    pIn.onchange = () => { const v = Math.max(0, Math.round(+pIn.value || 0)); pIn.value = v; IlexDB.setStock(p.id, {price: v}); toast(p.name.sr + ': nova cena ' + kr(v)); };
+    sw.onchange = () => { IlexDB.setStock(p.id, {available: sw.checked}); r.classList.toggle('off', !sw.checked); r.querySelector('.swl').textContent = sw.checked ? 'Dostupno' : 'Nedostupno'; markLow(); toast(p.name.sr + (sw.checked ? ' je ponovo dostupan' : ' je sklonjen iz prodaje')); };
+    L.appendChild(r);
+  });
+}
+
+/* ---------- site look ---------- */
+function renderSet(){
+  $('#ttl').textContent = 'Izgled sajta'; $('#topAct').innerHTML = '';
+  const cur = IlexDB.settings().hero;
+  const P = $('#p-set');
+  P.innerHTML = `<div class="panel" style="margin-bottom:14px"><h3>Glavna slika (hero)</h3><p style="color:var(--muted);margin:0 0 14px">Izaberi sliku koja se prikazuje na vrhu sajta. Promena je odmah vidljiva.</p>
+      <div class="preview" id="prev"><div><b>Kulen, buđola i domaća kobasica</b><span style="font-size:14px;color:var(--cream2)">Pregled vrha sajta</span></div></div>
+      <div class="heroes" id="heroes"></div></div>
+    <div class="panel"><h3>Demo podaci</h3><p style="color:var(--muted);margin:0 0 14px">Vrati izmišljene narudžbe, zalihe i naloge na početno stanje.</p><button type="button" class="btn btn-line" id="reset">Resetuj demo podatke</button></div>`;
+  const prev = $('#prev'); prev.style.backgroundImage = `url(img/${cur}.jpg)`;
+  const H = $('#heroes');
+  HERO_IMAGES.forEach((h, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hpick'; b.setAttribute('aria-pressed', h === cur); b.setAttribute('aria-label', 'Slika ' + h);
+    b.style.animation = `fadeUp .45s ${i * 40}ms var(--ease) both`;
+    b.innerHTML = `<img src="img/${h}.jpg" alt=""><span class="ok">${I.check}</span>`;
+    b.onclick = () => { IlexDB.setHero(h); H.querySelectorAll('.hpick').forEach(x => x.setAttribute('aria-pressed', x === b)); prev.style.backgroundImage = `url(img/${h}.jpg)`; toast('Glavna slika promenjena'); };
+    H.appendChild(b);
+  });
+  $('#reset').onclick = () => { IlexDB.reset(); toast('Demo podaci vraćeni'); render(); };
+}
+
+/* live updates from the shop (other tab) */
+let known = new Set(IlexDB.orders().map(o => o.ref));
+IlexDB.onChange(src => {
+  if (src !== 'remote') return;
+  const fresh = IlexDB.orders().filter(o => !known.has(o.ref));
+  fresh.forEach(o => { known.add(o.ref); toast('Nova narudžba ' + o.ref + ' – ' + kr(o.total)); if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('ILEX – nova narudžba', {body: o.ref + ' · ' + o.customer.name + ' · ' + kr(o.total)}); } catch(e) {} } });
+  if (IlexDB.me() && !document.body.classList.contains('d-open')) render();
+});
+render();
+</script>
+</body>
+</html>
