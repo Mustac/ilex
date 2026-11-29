@@ -68,7 +68,7 @@ const PRODUCTS = [
    in a server database (e.g. Cloudflare D1) behind the worker. */
 const HERO_IMAGES = ['grill','cevapi','roykeri','ilija','kulen','kobasica','suho-meso','slanina','sudzuk','pljeskavica','cvarci'];
 const IlexDB = (() => {
-  const KEY = 'ilex-db-v2', IS_ADMIN = window.ILEX_CTX === 'admin';
+  const KEY = 'ilex-db-v3', IS_ADMIN = window.ILEX_CTX === 'admin';
   const SESSION = IS_ADMIN ? 'ilex-session-admin' : 'ilex-session';
   const sessKey = u => u.role === 'admin' ? 'ilex-session-admin' : 'ilex-session';
   const VAT_FOOD = 0.15, VAT_SHIP = 0.25;   // check with Ilija's accountant that Ilex AS is MVA-registered
@@ -96,7 +96,7 @@ const IlexDB = (() => {
 
   function seed(){
     const r = rng(20261129), now = Date.now(), day = 864e5;
-    const db = {v: 2, seq: 1000, orders: [], notifs: [], settings: {hero: 'grill'}, stock: {},
+    const db = {v: 3, seq: 1000, orders: [], notifs: [], settings: {hero: 'grill'}, stock: {},
       users: [
         {id: 'u-admin', role: 'admin', email: 'admin@ilex.no', pass: 'admin123', name: 'Ilija Čupić', phone: '+47 900 76 973'},
         {id: 'u-demo', role: 'user', email: 'kupac@demo.no', pass: 'demo123', name: 'Marko Petrović', phone: '+47 912 34 567', address: 'Storgata 12', zip: '2050', city: 'Jessheim', lang: 'sr'}
@@ -108,13 +108,13 @@ const IlexDB = (() => {
     const towns = [['Oslo','0150'],['Lillestrøm','2000'],['Jessheim','2050'],['Eidsvoll','2080'],['Hamar','2317'],['Drammen','3015'],['Bergen','5003'],['Trondheim','7010'],['Stavanger','4006'],['Dal','2072'],['Gjøvik','2815'],['Ski','1400']];
     const popular = ['baranjski','domaca','domaca','budola','cevap','cevap','pljeskavica','slanina','pecenica','kulenravni','rostilj','junece','cvarci','juneci-kulen','svjeza','kolenica','mast','cajna'];
     const custs = names.map((n, i) => {const tw = pick(r, towns); return {name: n, phone: '+47 9' + String(10000000 + Math.floor(r() * 8999999)).slice(0, 7), email: n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace('đ','dj').replace(/\s+/g, '.') + '@example.no', address: 'Eksempelveien ' + (i + 3), zip: tw[1], city: tw[0], lang: /ić|ović|ač|ar$/.test(n) ? 'sr' : 'no'};});
-    for (let i = 0; i < 74; i++) {
-      const daysAgo = Math.floor(Math.pow(r(), 0.8) * 90), ts = now - daysAgo * day - Math.floor(r() * day);
+    for (let i = 0; i < 86; i++) {
+      const daysAgo = i >= 74 ? Math.floor(r() * 4) : Math.floor(Math.pow(r(), 0.8) * 90), ts = now - daysAgo * day - Math.floor(r() * day);
       const c = i % 9 === 4 ? {...db.users[1], userId: 'u-demo'} : pick(r, custs);
       const items = {}; const n = 1 + Math.floor(r() * 4);
       for (let k = 0; k < n; k++) { const id = pick(r, popular), p = prod(id); const key = p.variants ? id + '|' + pick(r, p.variants).id : id; items[key] = (items[key] || 0) + (p.unit === 'kg' ? pick(r, [0.5, 1, 1, 1.5, 2, 3]) : 1 + Math.floor(r() * 2)); }
       const deliv = r() < 0.8 ? 'post' : 'pickup', pay = r() < 0.65 ? 'card' : 'invoice';
-      const ageStatus = daysAgo > 12 ? 'shipped' : daysAgo > 4 ? (r() < 0.6 ? 'shipped' : 'paid') : (pay === 'card' ? 'paid' : (r() < 0.5 ? 'new' : 'paid'));
+      const ageStatus = daysAgo > 9 ? 'shipped' : daysAgo > 4 ? (r() < 0.6 ? 'shipped' : 'paid') : (pay === 'card' ? 'paid' : (r() < 0.4 ? 'new' : 'paid'));
       const o = makeOrder(db, {items, deliv, pay, lang: c.lang || 'no', userId: c.userId || null, customer: {name: c.name, phone: c.phone, email: c.email, address: c.address, zip: c.zip, city: c.city, note: ''}}, ts, ageStatus);
       if (o.status === 'shipped') { o.shippedAt = ts + (2 + Math.floor(r() * 6)) * day; if (o.shippedAt > now) o.shippedAt = now - 3600e3; if (deliv === 'post') o.tracking = '70' + Math.floor(1e13 + r() * 8e13); }
     }
@@ -137,7 +137,7 @@ const IlexDB = (() => {
   function load(){
     if (mem) return mem;
     try { mem = JSON.parse(ls.get(KEY)); } catch(e) { mem = null; }
-    if (!mem || mem.v !== 2) { mem = seed(); save(); }
+    if (!mem || mem.v !== 3) { mem = seed(); save(); }
     PRODUCTS.forEach(p => { if (!mem.stock[p.id]) mem.stock[p.id] = {available: true, qty: 10, price: p.price}; });
     return mem;
   }
@@ -180,6 +180,11 @@ const IlexDB = (() => {
         if (uid) db.notifs.push({id: 'n' + Date.now(), userId: uid, ref: o.ref, type: o.deliv === 'post' ? 'shipped' : 'ready', ts: Date.now(), read: false}); }
       save();
     },
+    /* production work list */
+    setMade(ref, idx, qty){ const o = api.order(ref); if (!o || !o.lines[idx]) return; const l = o.lines[idx]; l.made = Math.max(0, Math.min(l.qty, Math.round(qty * 10) / 10)); save(); },
+    setMadeMany(changes){ changes.forEach(([ref, idx, qty]) => { const o = api.order(ref); if (o && o.lines[idx]) o.lines[idx].made = Math.max(0, Math.min(o.lines[idx].qty, Math.round(qty * 10) / 10)); }); save(); },
+    workSel(){ return load().settings.workSel || null; },
+    setWorkSel(refs){ load().settings.workSel = refs; save(); },
     notifs(){ const u = api.me(); return u ? load().notifs.filter(n => n.userId === u.id).sort((a, b) => b.ts - a.ts) : []; },
     markRead(){ const u = api.me(); if (!u) return; load().notifs.forEach(n => { if (n.userId === u.id) n.read = true; }); save(); },
     /* invoice */
