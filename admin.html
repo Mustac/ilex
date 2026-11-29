@@ -210,14 +210,15 @@ const I = {
   truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
   doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>'
 };
-let page = 'dash', period = 30, oFilter = 'open', oSearch = '';
+let page = 'dash', period = 30, oFilter = 'paid', oSearch = '';
+const toTop = () => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
 let tt; const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('show'), 2200); };
 
 /* ---------- login gate ---------- */
 function render(){
   const u = IlexDB.me();
   if (!u || u.role !== 'admin') return renderLogin();
-  const open = IlexDB.orders().filter(o => o.status !== 'shipped').length;
+  const open = IlexDB.orders().filter(o => o.status === 'paid').length;
   const navs = [['dash', 'Pregled', I.dash], ['orders', 'Narudžbe', I.orders, open], ['prod', 'Proizvodi', I.prod], ['set', 'Izgled sajta', I.set]];
   const navHtml = navs.map(([id, l, ic, b]) => `<button type="button" class="nav" data-p="${id}" ${page === id ? 'aria-current="page"' : ''}>${ic}<span>${l}</span>${b ? `<span class="badge">${b}</span>` : ''}</button>`).join('');
   $('#root').innerHTML = `<div class="app">
@@ -229,7 +230,7 @@ function render(){
     <nav class="mtab" aria-label="Meni">${navHtml}</nav>
     <div class="scrim" id="scrim"></div>
     <aside class="drawer" id="drawer" aria-hidden="true"><div class="dh"><h2 id="dTitle" style="font-size:24px"></h2><button type="button" class="x" id="dClose" aria-label="Zatvori">✕</button></div><div class="db" id="dBody"></div></aside>`;
-  document.querySelectorAll('.nav[data-p]').forEach(b => b.onclick = () => { page = b.dataset.p; render(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+  document.querySelectorAll('.nav[data-p]').forEach(b => b.onclick = () => { page = b.dataset.p; if (page === 'orders') oFilter = 'paid'; closeD(); render(); toTop(); requestAnimationFrame(toTop); });
   $('#logout').onclick = () => { IlexDB.logout(); render(); };
   $('#dClose').onclick = closeD; $('#scrim').onclick = closeD;
   document.getElementById('p-' + page).classList.add('on');
@@ -296,7 +297,7 @@ function renderDash(){
   const byCity = {}; cur.filter(o => o.deliv === 'post').forEach(o => byCity[o.customer.city] = (byCity[o.customer.city] || 0) + 1);
   hbars($('#cCity'), Object.entries(byCity).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => ({n, v, t: v + ' kom'})));
   orderRows($('#recent'), all.slice(0, 5), true);
-  $('#seeAll').onclick = () => { page = 'orders'; oFilter = 'all'; render(); };
+  $('#seeAll').onclick = () => { page = 'orders'; oFilter = 'all'; render(); toTop(); requestAnimationFrame(toTop); };
 }
 function countUp(root){
   root.querySelectorAll('[data-count]').forEach(el => {
@@ -353,9 +354,9 @@ function renderOrders(){
   const all = IlexDB.orders();
   const cnt = s => all.filter(o => s === 'all' ? true : s === 'open' ? o.status !== 'shipped' : o.status === s).length;
   const P = $('#p-orders');
-  P.innerHTML = `<div class="toolbar"><div class="chips" role="group" aria-label="Status">${[['open', 'Otvorene'], ['new', 'Neplaćene'], ['paid', 'Za slanje'], ['shipped', 'Poslate'], ['all', 'Sve']].map(([v, l]) => `<button type="button" class="chip" data-f="${v}" aria-pressed="${oFilter === v}">${l} (${cnt(v)})</button>`).join('')}</div>
+  P.innerHTML = `<div class="toolbar"><div class="chips" role="group" aria-label="Status">${[['paid', 'Plaćene – za slanje'], ['new', 'Neplaćene'], ['open', 'Sve otvorene'], ['shipped', 'Poslate'], ['all', 'Sve']].map(([v, l]) => `<button type="button" class="chip" data-f="${v}" aria-pressed="${oFilter === v}">${l} (${cnt(v)})</button>`).join('')}</div>
     <input class="search" id="q" type="search" placeholder="Traži: ime, broj, grad…" aria-label="Traži narudžbe" value="${esc(oSearch)}"></div><div class="olist" id="olist"></div>`;
-  P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { oFilter = b.dataset.f; renderOrders(); });
+  P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { oFilter = b.dataset.f; renderOrders(); toTop(); });
   const draw = () => {
     const q = oSearch.toLowerCase();
     const list = all.filter(o => oFilter === 'all' ? true : oFilter === 'open' ? o.status !== 'shipped' : o.status === oFilter)
@@ -387,7 +388,7 @@ function openOrder(ref){
     if ($('#mPaid')) $('#mPaid').onclick = () => { IlexDB.setStatus(o.ref, 'paid'); toast(o.ref + ' označena kao plaćena'); refresh(); openOrder(o.ref); };
     $('#mShip').onclick = () => { IlexDB.setStatus(o.ref, 'shipped', $('#trk') ? $('#trk').value.trim() : ''); toast(o.ref + (o.deliv === 'post' ? ' poslata – kupac je obavešten' : ' spremna – kupac je obavešten')); refresh(); openOrder(o.ref); };
   }
-  document.body.classList.add('d-open'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dClose').focus(), 250);
+  $('#dBody').scrollTop = 0; document.body.classList.add('d-open'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dClose').focus(), 250);
 }
 function closeD(){ document.body.classList.remove('d-open'); $('#drawer').setAttribute('aria-hidden', 'true'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeD(); });

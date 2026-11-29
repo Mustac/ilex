@@ -216,8 +216,8 @@ ${o.pay === 'card' ? `<div class="stamp">${L.paid}</div>` : `<div class="pay"><b
       lbl = lbl || {print: 'Skriv ut / Štampaj', close: '✕'};
       const wrap = document.createElement('div');
       wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
-      wrap.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(20,16,14,.6);display:flex;align-items:center;justify-content:center;padding:14px;opacity:0;transition:opacity .35s';
-      wrap.innerHTML = `<div style="background:#fff;border-radius:16px;width:min(820px,100%);height:min(92vh,1000px);display:flex;flex-direction:column;overflow:hidden;transform:translateY(20px);transition:transform .45s cubic-bezier(.22,.61,.36,1)">
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(20,16,14,.6);display:flex;align-items:flex-start;justify-content:center;padding:10px;overflow:auto;opacity:0;transition:opacity .35s';
+      wrap.innerHTML = `<div style="background:#fff;border-radius:16px;width:min(820px,100%);height:calc(100vh - 20px);max-height:1100px;display:flex;flex-direction:column;overflow:hidden;transform:translateY(20px);transition:transform .45s cubic-bezier(.22,.61,.36,1)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #EDE3D6">
           <b style="font-family:Zilla Slab,Georgia,serif;font-size:20px">${o.ref}</b>
           <div style="display:flex;gap:8px"><button type="button" data-a="print" style="min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#A3201A;color:#fff;font-weight:600;cursor:pointer">${lbl.print}</button>
@@ -225,6 +225,7 @@ ${o.pay === 'card' ? `<div class="stamp">${L.paid}</div>` : `<div class="pay"><b
         <iframe title="${o.ref}" style="flex:1;border:0;width:100%"></iframe></div>`;
       document.body.appendChild(wrap);
       const fr = wrap.querySelector('iframe'); fr.srcdoc = api.invoiceHTML(o);
+      fr.onload = () => { try { fr.contentWindow.scrollTo(0, 0); } catch(e) {} };
       requestAnimationFrame(() => { wrap.style.opacity = '1'; wrap.firstElementChild.style.transform = 'none'; });
       const close = () => { wrap.style.opacity = '0'; setTimeout(() => wrap.remove(), 350); document.removeEventListener('keydown', esc); };
       const esc = e => { if (e.key === 'Escape') close(); };
