@@ -210,6 +210,7 @@ body.cart-open{overflow:hidden}
 [data-t]{transition:opacity .25s var(--ease)}
 body.swap [data-t],body.swap .grid{opacity:0}
 .grid{transition:opacity .25s var(--ease)}
+body.noanim .line,body.noanim .order,body.noanim .notif,body.noanim .qty{animation:none!important}
 
 .loader{position:fixed;inset:0;z-index:200;background:var(--dark);color:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .8s var(--ease),visibility .8s}
 .loader.done{opacity:0;visibility:hidden}
@@ -687,6 +688,25 @@ function fillCtl(p, ctl){
   if (cart[key]) ctl.appendChild(qtyControl(p, key));
   else { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-red'; b.textContent = isAvail(p) ? t().add : t().soldOut; b.disabled = !isAvail(p); b.onclick = () => change(key, Math.min(p.unit === 'kg' ? 1 : 1, stockLeft(p, key))); ctl.appendChild(b); }
 }
+function updateCards(){
+  document.querySelectorAll('.card[data-id]').forEach(c => {
+    const p = PRODUCTS.find(x => x.id === c.dataset.id); if (!p) return;
+    const st = IlexDB.stock(p.id), av = isAvail(p);
+    c.querySelector('.price').textContent = priceText(p);
+    c.classList.toggle('soldout', !av);
+    let tag = c.querySelector('.soldtag'), sl = c.querySelector('.stockline');
+    if (!av) { if (!tag) { tag = document.createElement('span'); tag.className = 'soldtag'; c.querySelector('.ph').appendChild(tag); } tag.textContent = t().soldOut; if (sl) sl.remove(); }
+    else {
+      if (tag) tag.remove();
+      if (!sl) { sl = document.createElement('p'); c.querySelector('.desc').after(sl); }
+      const low = !st.unlimited && st.qty <= 5;
+      sl.className = 'stockline' + (low ? ' low' : '');
+      sl.textContent = st.unlimited ? t().inStock : (low ? t().lowStock : t().inStock) + ': ' + (p.unit === 'kg' ? fmtNum(st.qty) + ' kg' : st.qty + ' ' + t().unitsShort[p.unit]);
+    }
+    const ctl = c.querySelector('.ctl'), btn = ctl.querySelector(':scope > .btn');
+    if (btn) { btn.disabled = !av; btn.textContent = av ? t().add : t().soldOut; }
+  });
+}
 function isAvail(p){ const st = IlexDB.stock(p.id); return st && st.available && (st.unlimited || st.qty > 0); }
 function inCartFor(p, except){ return Object.keys(cart).filter(k => k.split('|')[0] === p.id && k !== except).reduce((a, k) => a + cart[k], 0); }
 function stockLeft(p, key){ const st = IlexDB.stock(p.id); if (st && st.unlimited) return 999; return st ? Math.max(0, st.qty - inCartFor(p, key)) : 0; }
@@ -749,6 +769,7 @@ function totals(){
   return {sub, kg, ship};
 }
 
+let shownLines = new Set();
 function renderCart(){
   const keys = Object.keys(cart).filter(k => parseKey(k));
   const n = keys.length;
@@ -760,13 +781,14 @@ function renderCart(){
   $('#checkout').style.display = '';
   keys.forEach(k => {
     const {p, vObj} = parseKey(k);
-    const r = document.createElement('div'); r.className = 'line';
+    const r = document.createElement('div'); r.className = 'line'; if (shownLines.has(k)) r.style.animation = 'none';
     r.innerHTML = '<img alt=""><div class="nm"><span></span><small></small></div>';
     r.querySelector('img').src = 'img/' + p.img + '.jpg';
     r.querySelector('span').textContent = fullName(p, vObj);
     r.querySelector('small').textContent = priceText(p);
     r.appendChild(qtyControl(p, k)); L.appendChild(r);
   });
+  shownLines = new Set(keys);
   const {sub, ship} = totals();
   $('#subVal').textContent = kr(sub);
   $('#shipRow').style.display = deliv() === 'post' ? '' : 'none';
@@ -977,7 +999,7 @@ Object.assign(T.sr, {soldOut:'Nema na stanju',inStock:'Na stanju',lowStock:'Još
   detailsT:'Moji podaci',save:'Sačuvaj',saved:'Sačuvano',print:'Štampaj'});
 
 PRODUCTS.forEach(p => p.price = IlexDB.priceOf(p.id));
-function applyHero(){ const h = IlexDB.settings().hero || 'grill'; document.querySelector('.hero-img').style.backgroundImage = 'url(img/' + h + '.jpg)'; }
+function applyHero(){ const h = IlexDB.settings().hero || 'grill', el = document.querySelector('.hero-img'), v = 'url("img/' + h + '.jpg")'; if (el.dataset.h !== h) { el.dataset.h = h; el.style.backgroundImage = v; } }
 applyHero();
 
 const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1083,12 +1105,13 @@ let seenNotifs = new Set(IlexDB.notifs().map(n => n.id));
 IlexDB.onChange(src => {
   if (src !== 'remote') return;
   PRODUCTS.forEach(p => p.price = IlexDB.priceOf(p.id));
-  applyHero(); renderMenu(false); renderCart(); updateDot();
+  applyHero(); updateCards(); document.body.classList.add('noanim'); renderCart(); updateDot();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('noanim')));
   IlexDB.notifs().filter(n => !seenNotifs.has(n.id)).forEach(n => {
     seenNotifs.add(n.id); toast(notifText(n));
     if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('ILEX', {body: notifText(n), icon: 'img/grill.jpg'}); } catch(e) {} }
   });
-  if (document.body.classList.contains('acct-open')) renderAcct();
+  if (document.body.classList.contains('acct-open')) { const sc = $('#aBody').scrollTop; document.body.classList.add('noanim'); renderAcct(); $('#aBody').scrollTop = sc; requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('noanim'))); }
 });
 updateDot();
 

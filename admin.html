@@ -232,6 +232,7 @@ body.d-open .scrim{opacity:1;pointer-events:auto}body.d-open .drawer{transform:n
   .sr.hd span:nth-child(4),.sr.hd span:nth-child(5){display:none}
   .sr .num{grid-column:1/3}.sr .okb{grid-column:3;justify-self:end}
 }
+body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -267,6 +268,27 @@ const I = {
   doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>'
 };
 let page = 'dash', period = 30, oFilter = 'paid', oSearch = '';
+/* re-render a part of the page in place: no animations, same scroll, same focus */
+function quiet(fn){
+  const y = window.scrollY, ae = document.activeElement, box = ae && ae.closest && ae.closest('[data-fk]');
+  let fk = null, fi = -1;
+  if (box) { fk = box.dataset.fk; fi = [...box.querySelectorAll('button,input')].indexOf(ae); }
+  document.body.classList.add('noanim');
+  fn();
+  if (fk != null) { const nb = [...document.querySelectorAll('[data-fk]')].find(e => e.dataset.fk === fk); const el = nb && nb.querySelectorAll('button,input')[fi]; if (el) el.focus({preventScroll: true}); }
+  window.scrollTo(0, y);
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('noanim')));
+}
+const PAGES = () => ({dash: renderDash, orders: renderOrders, prod: renderProd, set: renderSet, work: renderWork});
+function updateBadges(){
+  const n = IlexDB.orders().filter(o => o.status === 'paid').length;
+  document.querySelectorAll('.nav[data-p="work"],.nav[data-p="orders"]').forEach(b => {
+    let bd = b.querySelector('.badge');
+    if (!n) { if (bd) bd.remove(); return; }
+    if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.appendChild(bd); }
+    bd.textContent = n;
+  });
+}
 const toTop = () => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
 let tt; const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('show'), 2200); };
 
@@ -356,11 +378,12 @@ function renderDash(){
   $('#seeAll').onclick = () => { page = 'orders'; oFilter = 'all'; render(); toTop(); requestAnimationFrame(toTop); };
 }
 function countUp(root){
+  const instant = document.body.classList.contains('noanim');
   root.querySelectorAll('[data-count]').forEach(el => {
     const to = +el.dataset.count, isKr = el.hasAttribute('data-kr'), suf = el.dataset.suf || '', t0 = performance.now(), dur = 900;
     const f = n => isKr ? kr(n) : (suf ? fmtNum(Math.round(n * 10) / 10) : Math.round(n)) + suf;
     const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = f(to * e); if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
+    if (instant) el.textContent = f(to); else requestAnimationFrame(step);
   });
 }
 function lineChart(el, pts){
@@ -412,7 +435,7 @@ function renderOrders(){
   const P = $('#p-orders');
   P.innerHTML = `<div class="toolbar"><div class="chips" role="group" aria-label="Status">${[['paid', 'Plaćene – za slanje'], ['new', 'Neplaćene'], ['open', 'Sve otvorene'], ['shipped', 'Poslate'], ['all', 'Sve']].map(([v, l]) => `<button type="button" class="chip" data-f="${v}" aria-pressed="${oFilter === v}">${l} (${cnt(v)})</button>`).join('')}</div>
     <input class="search" id="q" type="search" placeholder="Traži: ime, broj, grad…" aria-label="Traži narudžbe" value="${esc(oSearch)}"></div><div class="olist" id="olist"></div>`;
-  P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { oFilter = b.dataset.f; renderOrders(); toTop(); });
+  P.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { oFilter = b.dataset.f; quiet(renderOrders); });
   const draw = () => {
     const q = oSearch.toLowerCase();
     const list = all.filter(o => oFilter === 'all' ? true : oFilter === 'open' ? o.status !== 'shipped' : o.status === oFilter)
@@ -422,8 +445,10 @@ function renderOrders(){
   $('#q').oninput = e => { oSearch = e.target.value; draw(); };
   draw();
 }
-function openOrder(ref){
-  const o = IlexDB.order(ref); if (!o) return;
+let curRef = null;
+function openOrder(ref, keepScroll){
+  const o = IlexDB.order(ref); if (!o) return; curRef = ref;
+  const sy = $('#dBody') ? $('#dBody').scrollTop : 0;
   const c = o.customer;
   $('#dTitle').textContent = o.ref;
   $('#dBody').innerHTML = `<p style="margin:0 0 14px"><span class="pill s-${o.status}">${ST[o.status]}</span> <span style="color:var(--muted);font-size:13px">· ${fmtDT(o.ts)}</span></p>
@@ -441,14 +466,14 @@ function openOrder(ref){
       ${o.deliv === 'post' ? `<div class="field"><label for="trk">Broj za praćenje (Posten) – nije obavezno</label><input id="trk" placeholder="npr. 70712345678901234"></div>` : ''}
       <button type="button" class="btn btn-green" id="mShip" style="width:100%">${I.truck}${o.deliv === 'post' ? 'Označi kao poslato' : 'Označi kao spremno za preuzimanje'}</button>
       <p style="font-size:13px;color:var(--muted);margin:8px 0 0">Kupac dobija obaveštenje u profilu i na telefonu.</p>`;
-    if ($('#mPaid')) $('#mPaid').onclick = () => { IlexDB.setStatus(o.ref, 'paid'); toast(o.ref + ' označena kao plaćena'); refresh(); openOrder(o.ref); };
-    $('#mShip').onclick = () => { IlexDB.setStatus(o.ref, 'shipped', $('#trk') ? $('#trk').value.trim() : ''); toast(o.ref + (o.deliv === 'post' ? ' poslata – kupac je obavešten' : ' spremna – kupac je obavešten')); refresh(); openOrder(o.ref); };
+    if ($('#mPaid')) $('#mPaid').onclick = () => { IlexDB.setStatus(o.ref, 'paid'); toast(o.ref + ' označena kao plaćena'); refresh(); openOrder(o.ref, true); };
+    $('#mShip').onclick = () => { IlexDB.setStatus(o.ref, 'shipped', $('#trk') ? $('#trk').value.trim() : ''); toast(o.ref + (o.deliv === 'post' ? ' poslata – kupac je obavešten' : ' spremna – kupac je obavešten')); refresh(); openOrder(o.ref, true); };
   }
-  $('#dBody').scrollTop = 0; document.body.classList.add('d-open'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dClose').focus(), 250);
+  $('#dBody').scrollTop = keepScroll ? sy : 0; document.body.classList.add('d-open'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dClose').focus(), 250);
 }
 function closeD(){ document.body.classList.remove('d-open'); $('#drawer').setAttribute('aria-hidden', 'true'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeD(); });
-function refresh(){ const keep = document.body.classList.contains('d-open'); render(); if (keep) document.body.classList.add('d-open'); }
+function refresh(){ updateBadges(); quiet(PAGES()[page]); }
 
 /* ---------- products ---------- */
 function renderProd(){
@@ -505,18 +530,18 @@ function renderWork(){
   const P = $('#p-work');
   let tot = 0, made = 0; chosen.forEach(o => o.lines.forEach(l => { const k = UNIT_KG[l.unit] || 1; tot += l.qty * k; made += (l.made || 0) * k; }));
   const pct = tot ? Math.round(made / tot * 100) : 0;
-  P.innerHTML = `<div class="wbar">
+  P.innerHTML = `<div class="wbar" data-fk="wbar">
       <div class="seg" role="group" aria-label="Prikaz"><button type="button" data-v="list" aria-pressed="${wView === 'list'}">Po kupcima</button><button type="button" data-v="sum" aria-pressed="${wView === 'sum'}">Zbroji sve</button></div>
       <div class="seg" role="group" aria-label="Koje narudžbe"><button type="button" data-s="paid" aria-pressed="${wScope === 'paid'}">Plaćene</button><button type="button" data-s="open" aria-pressed="${wScope === 'open'}">+ neplaćene</button></div>
     </div>
-    <div class="overall"><div><b>${chosen.length} od ${list.length} narudžbi izabrano</b><div class="meta">Napravljeno ${fmtNum(Math.round(made * 10) / 10)} od ${fmtNum(Math.round(tot * 10) / 10)} kg · ${pct} %</div></div>
+    <div class="overall" data-fk="overall"><div><b>${chosen.length} od ${list.length} narudžbi izabrano</b><div class="meta">Napravljeno ${fmtNum(Math.round(made * 10) / 10)} od ${fmtNum(Math.round(tot * 10) / 10)} kg · ${pct} %</div></div>
       <div class="acts"><button type="button" class="btn btn-line" id="wAll">Izaberi sve</button><button type="button" class="btn btn-line" id="wNone">Poništi</button></div>
       <div class="pbar"><i style="width:${pct}%"></i></div></div>
     <div id="wBody"></div>`;
-  P.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { wView = b.dataset.v; renderWork(); });
-  P.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { wScope = b.dataset.s; renderWork(); });
-  $('#wAll').onclick = () => { saveSel(new Set(list.map(o => o.ref))); renderWork(); };
-  $('#wNone').onclick = () => { saveSel(new Set()); renderWork(); };
+  P.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { wView = b.dataset.v; quiet(renderWork); });
+  P.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { wScope = b.dataset.s; quiet(renderWork); });
+  $('#wAll').onclick = () => { saveSel(new Set(list.map(o => o.ref))); quiet(renderWork); };
+  $('#wNone').onclick = () => { saveSel(new Set()); quiet(renderWork); };
   const B = $('#wBody');
   if (!list.length) { B.innerHTML = '<div class="empty">Nema narudžbi koje čekaju izradu. 🎉</div>'.replace(' 🎉', ''); return; }
   if (wView === 'sum') return renderSum(B, chosen);
@@ -524,30 +549,30 @@ function renderWork(){
   const days = {}; list.forEach(o => (days[dayKey(o.ts)] = days[dayKey(o.ts)] || []).push(o));
   Object.keys(days).sort().forEach(dk => {
     const os = days[dk], allSel = os.every(o => sel.has(o.ref));
-    const h = document.createElement('div'); h.className = 'dayh';
+    const h = document.createElement('div'); h.className = 'dayh'; h.dataset.fk = 'd' + dk;
     h.innerHTML = `<h3>${esc(fmtDay(+dk))}</h3><span class="cnt">${os.length} narudžbi</span><label class="ck"><input type="checkbox" ${allSel ? 'checked' : ''}> Ceo dan</label>`;
-    h.querySelector('input').onchange = e => { os.forEach(o => e.target.checked ? sel.add(o.ref) : sel.delete(o.ref)); saveSel(sel); renderWork(); };
+    h.querySelector('input').onchange = e => { os.forEach(o => e.target.checked ? sel.add(o.ref) : sel.delete(o.ref)); saveSel(sel); quiet(renderWork); };
     B.appendChild(h);
     os.forEach((o, i) => {
       const c = o.customer, isSel = sel.has(o.ref);
       const oTot = o.lines.reduce((a, l) => a + l.qty, 0), oMade = o.lines.reduce((a, l) => a + (l.made || 0), 0), done = o.lines.every(l => (l.made || 0) >= l.qty);
-      const card = document.createElement('div'); card.className = 'wo ' + (done ? 'done' : isSel ? 'sel' : 'unsel'); card.style.animationDelay = Math.min(i, 10) * 30 + 'ms';
+      const card = document.createElement('div'); card.dataset.fk = o.ref; card.className = 'wo ' + (done ? 'done' : isSel ? 'sel' : 'unsel'); card.style.animationDelay = Math.min(i, 10) * 30 + 'ms';
       card.innerHTML = `<div class="wh"><label class="ck"><input type="checkbox" ${isSel ? 'checked' : ''} aria-label="Prati ${esc(c.name)}"></label><span class="nm">${esc(c.name)}</span><span class="pill s-${o.status}">${ST_SHORT[o.status]}</span><span style="font-size:13px;color:var(--muted)">${o.ref}</span>
         <span class="info">${esc(c.phone)} · ${o.deliv === 'post' ? esc(c.city) + ' (pošta)' : 'Preuzimanje u Dalu'}${c.note ? ' · „' + esc(c.note) + '“' : ''}</span></div>`;
-      card.querySelector('.wh input').onchange = e => { e.target.checked ? sel.add(o.ref) : sel.delete(o.ref); saveSel(sel); renderWork(); };
+      card.querySelector('.wh input').onchange = e => { e.target.checked ? sel.add(o.ref) : sel.delete(o.ref); saveSel(sel); quiet(renderWork); };
       o.lines.forEach((l, idx) => {
-        const r = document.createElement('div'); const ok = (l.made || 0) >= l.qty; r.className = 'wl' + (ok ? ' ok' : '');
+        const r = document.createElement('div'); r.dataset.fk = o.ref + '#' + idx; const ok = (l.made || 0) >= l.qty; r.className = 'wl' + (ok ? ' ok' : '');
         r.innerHTML = `<span class="pn">${esc(l.name.sr)}<small>napravljeno ${qtyTxt(l, l.made || 0)} od ${qtyTxt(l, l.qty)}</small></span><span class="q">${qtyTxt(l, l.qty)}</span>`;
-        r.appendChild(numCtl(l.made || 0, l.unit === 'kg' ? 0.5 : 1, l.qty, v => { IlexDB.setMade(o.ref, idx, v); renderWork(); }, 'Napravljeno ' + l.name.sr));
+        r.appendChild(numCtl(l.made || 0, l.unit === 'kg' ? 0.5 : 1, l.qty, v => { IlexDB.setMade(o.ref, idx, v); quiet(renderWork); updateBadges(); }, 'Napravljeno ' + l.name.sr));
         const b = document.createElement('button'); b.type = 'button'; b.className = 'okb'; b.innerHTML = I.check; b.setAttribute('aria-label', ok ? 'Poništi gotovo' : 'Označi gotovo');
-        b.onclick = () => { IlexDB.setMade(o.ref, idx, ok ? 0 : l.qty); renderWork(); };
+        b.onclick = () => { IlexDB.setMade(o.ref, idx, ok ? 0 : l.qty); quiet(renderWork); };
         r.appendChild(b); card.appendChild(r);
       });
       const f = document.createElement('div'); f.className = 'foot';
       f.innerHTML = `<span class="mini"><i style="width:${oTot ? Math.round(oMade / oTot * 100) : 0}%"></i></span>
         <button type="button" class="btn btn-line" data-a="all" style="min-height:40px">${done ? 'Poništi sve' : 'Sve gotovo'}</button>
         ${done ? `<button type="button" class="btn btn-green" data-a="ship" style="min-height:40px">${I.truck}${o.deliv === 'post' ? 'Pošalji' : 'Spremno'}</button>` : ''}`;
-      f.querySelector('[data-a="all"]').onclick = () => { IlexDB.setMadeMany(o.lines.map((l, k) => [o.ref, k, done ? 0 : l.qty])); toast(done ? 'Vraćeno' : c.name + ' – sve napravljeno'); renderWork(); };
+      f.querySelector('[data-a="all"]').onclick = () => { IlexDB.setMadeMany(o.lines.map((l, k) => [o.ref, k, done ? 0 : l.qty])); toast(done ? 'Vraćeno' : c.name + ' – sve napravljeno'); quiet(renderWork); };
       if (done) f.querySelector('[data-a="ship"]').onclick = () => openOrder(o.ref);
       card.appendChild(f); B.appendChild(card);
     });
@@ -562,10 +587,10 @@ function renderSum(B, chosen){
   const T = B.firstElementChild;
   rows.forEach((g, i) => {
     const left = Math.round((g.qty - g.made) * 10) / 10, ok = left <= 0;
-    const r = document.createElement('div'); r.className = 'sr' + (ok ? ' ok' : ''); r.style.animationDelay = i * 30 + 'ms';
+    const r = document.createElement('div'); r.dataset.fk = 's' + g.name; r.className = 'sr' + (ok ? ' ok' : ''); r.style.animationDelay = i * 30 + 'ms';
     const u = l => qtyTxt({unit: g.unit}, l);
     r.innerHTML = `<span class="pn"><b>${esc(g.name)}</b><small>${g.parts.map(p => esc(p.o.customer.name.split(' ')[0]) + ' ' + u(p.l.qty)).join(' · ')}</small></span><span class="n">${u(Math.round(g.qty * 10) / 10)}</span><span class="n left">${ok ? 'gotovo' : u(left)}</span>`;
-    const distribute = total => { let rest = total; const ch = g.parts.map(p => { const v = Math.min(p.l.qty, Math.max(0, rest)); rest = Math.round((rest - v) * 10) / 10; return [p.o.ref, p.idx, v]; }); IlexDB.setMadeMany(ch); renderWork(); };
+    const distribute = total => { let rest = total; const ch = g.parts.map(p => { const v = Math.min(p.l.qty, Math.max(0, rest)); rest = Math.round((rest - v) * 10) / 10; return [p.o.ref, p.idx, v]; }); IlexDB.setMadeMany(ch); quiet(renderWork); };
     r.appendChild(numCtl(Math.round(g.made * 10) / 10, g.unit === 'kg' ? 0.5 : 1, g.qty, distribute, 'Napravljeno ukupno ' + g.name));
     const b = document.createElement('button'); b.type = 'button'; b.className = 'okb'; b.innerHTML = I.check; b.setAttribute('aria-label', ok ? 'Poništi' : 'Sve gotovo');
     b.onclick = () => { distribute(ok ? 0 : g.qty); toast(g.name + (ok ? ' vraćeno' : ' – sve napravljeno')); };
@@ -576,6 +601,17 @@ function renderSum(B, chosen){
   const note = document.createElement('p'); note.style.cssText = 'color:var(--muted);font-size:13px;margin:10px 4px'; note.textContent = 'Kad upišeš ukupno napravljeno, raspoređuje se po kupcima redom – prvo najstarije narudžbe.'; B.appendChild(note);
 }
 
+function quietProd(){
+  PRODUCTS.forEach(p => {
+    const s = IlexDB.stock(p.id), r = document.getElementById('st-' + p.id); if (!r) return;
+    const row = r.closest('.prow'), act = document.activeElement;
+    if (act !== r) r.value = s.qty;
+    const pr = document.getElementById('pr-' + p.id); if (pr && act !== pr) pr.value = s.price;
+    const sw = row.querySelector('.sw input'); sw.checked = !!s.available; row.classList.toggle('off', !s.available); row.querySelector('.swl').textContent = s.available ? 'Dostupno' : 'Nedostupno';
+    row.querySelector('.unl').checked = !!s.unlimited; row.classList.toggle('unlim', !!s.unlimited);
+    row.querySelector('.lowtag').textContent = s.unlimited ? '' : s.available && s.qty <= 0 ? '· rasprodato' : s.available && s.qty <= 5 ? '· pri kraju' : '';
+  });
+}
 /* ---------- site look ---------- */
 function renderSet(){
   $('#ttl').textContent = 'Izgled sajta'; $('#topAct').innerHTML = '';
@@ -603,7 +639,10 @@ IlexDB.onChange(src => {
   if (src !== 'remote') return;
   const fresh = IlexDB.orders().filter(o => !known.has(o.ref));
   fresh.forEach(o => { known.add(o.ref); toast('Nova narudžba ' + o.ref + ' – ' + kr(o.total)); if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('ILEX – nova narudžba', {body: o.ref + ' · ' + o.customer.name + ' · ' + kr(o.total)}); } catch(e) {} } });
-  if (IlexDB.me() && !document.body.classList.contains('d-open')) render();
+  if (!IlexDB.me() || !document.getElementById('p-' + page)) return;
+  updateBadges();
+  if (page !== 'prod') quiet(PAGES()[page]); else quietProd();
+  if (document.body.classList.contains('d-open') && curRef) openOrder(curRef, true);
 });
 render();
 </script>
